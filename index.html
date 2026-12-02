@@ -1,0 +1,524 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>House Price Prediction by Kader Nawaz</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: split desk. Left, a tailored appraisal form on limestone. Right, a sticky dark certificate with a live architectural elevation and the valuation. Below, a ledger comparing the property to a reference home. */
+:root{
+  --bg:#ECE9E2; --surface:#F6F4EF; --ink:#10241E; --muted:#56655F; --line:#CDC9BD;
+  --accent:#8A6D38; --accent-soft:#E4DAC3;
+  --deep:#0F2A24; --deep-2:#16372F; --on-deep:#EFEAD9; --on-deep-muted:#A9B8B0; --brass:#D4B37A; --deep-line:#2E4D43;
+  --pos:#2F6B4F; --neg:#A4472F;
+  --f-display:'Bodoni Moda','Didot','Bodoni 72',Georgia,serif;
+  --f-body:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#08120E; --surface:#0F1C17; --ink:#ECE8DC; --muted:#98A79F; --line:#22352D;
+    --accent:#D0AE70; --accent-soft:#2A281D; --deep:#143229; --deep-2:#1B4034; --deep-line:#33574B;
+    --pos:#6CC39A; --neg:#E08B72; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#08120E; --surface:#0F1C17; --ink:#ECE8DC; --muted:#98A79F; --line:#22352D;
+  --accent:#D0AE70; --accent-soft:#2A281D; --deep:#143229; --deep-2:#1B4034; --deep-line:#33574B;
+  --pos:#6CC39A; --neg:#E08B72; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand svg{flex:none;color:var(--accent)}
+.brand b{display:block;font-family:var(--f-display);font-weight:600;font-size:1.15rem;letter-spacing:.32em;line-height:1}
+.brand span{display:block;margin-top:5px;color:var(--muted)}
+.theme{display:inline-flex;align-items:center;gap:8px;background:none;border:1px solid var(--line);padding:8px 14px;border-radius:2px;color:var(--ink)}
+.theme:hover{border-color:var(--accent)}
+
+/* hero */
+.hero{padding-block:56px 40px;display:grid;gap:20px}
+.eyebrow{color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:500;font-size:clamp(2.6rem,6.4vw,5.2rem);line-height:1.02;letter-spacing:-.015em;margin:0;max-width:14ch;text-wrap:balance}
+h1 em{font-style:italic;color:var(--accent)}
+.lead{max-width:54ch;color:var(--muted);font-size:1.08rem;margin:0}
+
+/* desk */
+.desk{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start;padding-bottom:64px}
+.instrument{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:28px;display:grid;gap:30px}
+.group{display:grid;gap:22px}
+.group-title{display:flex;align-items:center;gap:14px;color:var(--muted)}
+.group-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:.88rem;color:var(--ink)}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.field{display:grid;gap:8px}
+.field-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.field-head label,.field-head .lbl{font-weight:500}
+.field-head small{display:block;color:var(--muted);font-size:.8rem;font-weight:400}
+.val{display:flex;align-items:baseline;gap:6px;font-family:var(--f-mono);font-size:.95rem}
+.val input{width:5.6ch;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;text-align:right;padding:2px 0;border-radius:0}
+.val input.wide{width:7ch}
+.val input:focus{outline:none;border-bottom-color:var(--accent)}
+.val .unit{color:var(--muted);font-size:.74rem}
+.qlabel{font-family:var(--f-display);font-style:italic;color:var(--accent);font-size:1.05rem}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,var(--accent) var(--p),var(--line) var(--p))}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:2px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--surface);border:2px solid var(--accent);margin-top:-8px;box-shadow:0 0 0 4px var(--surface)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-family:var(--f-mono);font-size:.68rem}
+
+.steppers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.stepper-field{display:grid;gap:10px}
+.stepper-field .lbl{font-weight:500;font-size:.92rem;line-height:1.25}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:2px;width:max-content;max-width:100%}
+.stepper button{width:38px;height:40px;background:none;border:0;font-size:1.15rem;color:var(--ink)}
+.stepper button:hover{background:var(--accent-soft)}
+.stepper output{min-width:34px;text-align:center;font-family:var(--f-mono)}
+
+/* certificate */
+.cert{position:sticky;top:16px;background:var(--deep);color:var(--on-deep);border-radius:3px;padding:26px;display:grid;gap:18px;overflow:hidden}
+.cert-head{display:flex;justify-content:space-between;gap:12px;color:var(--on-deep-muted)}
+.elev{border-top:1px solid var(--deep-line);border-bottom:1px solid var(--deep-line);padding-block:8px;color:var(--brass)}
+.elev svg{display:block;width:100%;height:auto}
+.elev .ln{fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round}
+.elev .soft{stroke-opacity:.4}
+.elev .dim{fill:var(--on-deep-muted);font:11px var(--f-mono);letter-spacing:.06em}
+.caption{color:var(--on-deep-muted);margin-top:-6px}
+.price-wrap{display:grid;gap:6px}
+.price-label{color:var(--on-deep-muted)}
+.price{font-family:var(--f-display);font-weight:500;font-size:clamp(2.4rem,5vw,3.6rem);line-height:1;letter-spacing:-.02em;color:var(--on-deep);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.words{font-family:var(--f-display);font-style:italic;font-size:1.25rem;color:var(--brass);min-height:1.5em}
+.warn{color:#E9B58E;font-size:.85rem;min-height:1.3em;margin:0}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--deep-line)}
+.metric{padding:14px 12px 0 0}
+.metric + .metric{padding-left:14px;border-left:1px solid var(--deep-line)}
+.metric small{display:block;color:var(--on-deep-muted)}
+.metric strong{display:block;font-family:var(--f-display);font-weight:500;font-size:1.35rem;margin-top:4px;font-variant-numeric:tabular-nums}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tier{display:grid;gap:6px;color:var(--on-deep-muted);font-family:var(--f-mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase}
+.tier i{display:block;height:3px;background:var(--deep-line)}
+.tier[data-on="true"]{color:var(--brass)}
+.tier[data-on="true"] i{background:var(--brass)}
+.copy{background:none;border:1px solid var(--brass);color:var(--brass);padding:11px 16px;border-radius:2px;letter-spacing:.1em}
+.copy:hover{background:var(--brass);color:var(--deep)}
+.fallback{width:100%;min-height:96px;background:var(--deep-2);color:var(--on-deep);border:1px solid var(--deep-line);padding:10px;font:12px/1.5 var(--f-mono)}
+
+/* ledger */
+.ledger-sec{padding-block:8px 72px;border-top:1px solid var(--line)}
+h2{font-family:var(--f-display);font-weight:500;font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.1;margin:44px 0 10px;letter-spacing:-.01em;text-wrap:balance}
+h2 em{font-style:italic;color:var(--accent)}
+.sub{color:var(--muted);max-width:60ch;margin:0 0 28px}
+.ledger{border-top:2px solid var(--ink)}
+.lrow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr) minmax(0,1.6fr);gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.lrow.head{padding:10px 0;color:var(--muted)}
+.lname b{display:block;font-weight:500}
+.lname span{color:var(--muted);font-family:var(--f-mono);font-size:.72rem}
+.lval{font-family:var(--f-mono);font-size:.9rem}
+.lval s{color:var(--muted);text-decoration:none}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.track{position:relative;height:10px}
+.track::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line)}
+.fill{position:absolute;top:0;height:10px;transition:width .35s ease}
+.fill.pos{left:50%;background:var(--pos)}
+.fill.neg{right:50%;background:var(--neg)}
+.delta{font-family:var(--f-mono);font-size:.9rem;min-width:12ch;text-align:right}
+.delta.pos{color:var(--pos)}.delta.neg{color:var(--neg)}
+.lsum{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.lsum.total{border-bottom:2px solid var(--ink);font-family:var(--f-display);font-size:1.6rem}
+.lsum span:first-child{color:var(--muted)}
+.lsum.total span:first-child{color:var(--ink)}
+details{margin-top:28px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+summary{cursor:pointer;padding:16px 20px;font-weight:500}
+.sheet{padding:0 20px 20px;display:grid;gap:6px;font-family:var(--f-mono);font-size:.85rem;overflow-x:auto}
+.sheet div{display:flex;justify-content:space-between;gap:24px;border-bottom:1px dashed var(--line);padding:6px 0;min-width:300px}
+.sheet div span:first-child{color:var(--muted)}
+.fine{margin:0 20px 20px;color:var(--muted);font-size:.85rem;max-width:70ch}
+footer{border-top:1px solid var(--line);padding-block:28px 40px;color:var(--muted);font-size:.85rem}
+footer p{margin:0;max-width:80ch}
+
+/* mobile dock */
+.dock{display:none}
+@media (max-width:900px){
+  .desk{grid-template-columns:minmax(0,1fr)}
+  .cert{position:static}
+  .hero{padding-block:36px 28px}
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--deep);color:var(--on-deep);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--deep-line);transition:transform .25s ease}
+  .dock[data-hide="true"]{transform:translateY(110%)}
+  .dock .mono{color:var(--on-deep-muted)}
+  .dock strong{font-family:var(--f-display);font-weight:500;font-size:1.6rem;font-variant-numeric:tabular-nums}
+  footer{padding-bottom:110px}
+}
+@media (max-width:640px){
+  .instrument{padding:20px}
+  .steppers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lrow{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}
+  .lrow .bar{grid-column:1/-1}
+  .lrow.head{display:none}
+  .lval{text-align:right}
+  .metrics{grid-template-columns:1fr 1fr 1fr}
+  .metric strong{font-size:1.12rem}
+  .cert{padding:20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+.brand b{letter-spacing:.015em;font-size:clamp(1.08rem,2vw,1.55rem);line-height:1.1}
+.hero{position:relative;isolation:isolate}
+.hero:after{content:"";position:absolute;inset:4% 0 0 45%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,#cdb67e31,transparent 68%);filter:blur(16px)}
+.instrument,.cert{box-shadow:0 12px 32px -22px #16291c66}
+.cert{isolation:isolate;background:linear-gradient(125deg,var(--deep-2),var(--deep) 70%)}
+.cert:before{content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;background:radial-gradient(240px circle at var(--gx,75%) var(--gy,20%),#d7b77926,transparent);transition:opacity .4s;opacity:.5}
+.cert:hover:before{opacity:1}
+.elev{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 80%,#d6ba7d0d,transparent 65%)}
+.elev:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,#e3cf9620 49%,transparent 56%);transform:translateX(-110%);animation:scan 2.6s .4s ease-out both}
+.dock{backdrop-filter:blur(16px);background:color-mix(in srgb,var(--deep) 92%,transparent)}
+.chip,.theme,.copy,.stepper button{transition:background .2s,color .2s,border-color .2s,transform .2s}
+.chip:hover,.theme:hover{transform:translateY(-2px)}.chip:active,.stepper button:active{transform:scale(.96)}
+@keyframes left-in{from{opacity:0;transform:translateX(-20px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes raise-in{from{opacity:0;transform:translateY(18px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes scan{to{transform:translateX(110%)}}
+.hero>*,.instrument{animation:left-in .65s both}.hero h1{animation-delay:.06s}.hero .lead{animation-delay:.12s}.cert{animation:raise-in .8s both}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}details[open] .sheet{animation:raise-in .35s ease-out}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+</style>
+
+</head><body><div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 17 17 4l14 13M7 15v15h20V15M14 30V20h6v10"/></svg>
+      <div><b>House Price Prediction</b><span class="mono">by Kader Nawaz</span></div>
+    </div>
+    <button class="theme" id="theme" type="button" aria-label="Switch between light and dark theme">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2v12" /><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
+      <span class="mono">Theme</span>
+    </button>
+  </header>
+
+  <section class="hero">
+    <span class="mono eyebrow">Live valuation model</span>
+    <h1>What is the property <em>worth?</em></h1>
+    <p class="lead">Describe the home in eight details. The valuation updates as you adjust, priced by a regression model fitted to 300 practice records using an 80/20 training and test split.</p>
+  </section>
+
+  <main class="desk">
+    <form class="instrument" id="form" onsubmit="return false" autocomplete="off">
+      <div class="group">
+        <div class="group-title mono">Start from a profile</div>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div class="group">
+        <div class="group-title mono">Character</div>
+        <div id="g-character" class="group"></div>
+      </div>
+      <div class="group">
+        <div class="group-title mono">Space</div>
+        <div id="g-space" class="group"></div>
+      </div>
+      <div class="group">
+        <div class="group-title mono">Rooms and parking</div>
+        <div class="steppers" id="g-rooms"></div>
+      </div>
+    </form>
+
+    <aside class="cert" id="cert" aria-label="Indicative valuation">
+      <div class="cert-head mono"><span>Indicative valuation</span><span id="tierName">Prestige</span></div>
+      <div class="elev"><div id="house"></div></div>
+      <div class="caption mono num" id="caption"></div>
+      <div class="price-wrap">
+        <span class="price-label mono">Model estimate</span>
+        <div class="price" id="price">₹0</div>
+        <div class="words num" id="words"></div>
+        <p class="warn" role="status" id="warn"></p>
+      </div>
+      <div class="metrics">
+        <div class="metric"><small class="mono">Per sq ft</small><strong id="mPsf">-</strong></div>
+        <div class="metric"><small class="mono">Vs reference</small><strong id="mRef">-</strong></div>
+        <div class="metric"><small class="mono">Quality</small><strong id="mQual">-</strong></div>
+      </div>
+      <div class="tiers" id="tiers"></div>
+      <button class="copy mono" id="copy" type="button">Copy valuation summary</button>
+      <textarea class="fallback" id="fallback" readonly hidden aria-label="Valuation summary"></textarea>
+    </aside>
+  </main>
+
+  <section class="ledger-sec">
+    <h2>The valuation <em>ledger</em></h2>
+    <p class="sub">Each line shows how this property differs from a reference home and what that difference adds to or takes from the estimate.</p>
+    <div class="ledger" id="ledger"></div>
+    <details>
+      <summary>Model sheet</summary>
+      <div class="sheet" id="sheet"></div>
+      <div class="sheet"><div><span><label for="rate">Display rate (₹ per model unit)</label></span><input id="rate" max="100000" type="number" step="0.01" min="1" value="95.18" style="width:8ch;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;text-align:right"></div></div>
+      <p class="fine">For the INR display, one model price unit is treated as one US dollar. The training notebook does not specify its currency. The editable rate starts at the reference page’s illustrative ₹95.18 per unit. Coefficients below are in original model units. A linear model adds each feature's rate to a fixed starting value. It is reliable near the kind of homes it was trained on and less so for extreme combinations, such as a very large lot with very little living space.</p>
+    </details>
+  </section>
+
+  <footer><p>House Price Prediction by Kader Nawaz. Valuations are shown in Indian rupees, using the editable conversion assumption in the model sheet, and are statistical estimates from a regression model. They are not a formal appraisal and should not replace a licensed valuer for a sale, loan or insurance decision.</p></footer>
+</div>
+
+<div class="dock" id="dock" data-hide="true"><div><span class="mono">Estimated value</span></div><strong id="dockPrice">₹0</strong></div>
+
+<script>
+const MODEL={
+  "intercept": -1544288.6063764524,
+  "coef": {
+    "OverallQual": 12006.852469083919,
+    "GrLivArea": 55.059637833893476,
+    "GarageCars": 19310.44157611491,
+    "TotalBsmtSF": 25.040820355121728,
+    "YearBuilt": 761.2827210278449,
+    "FullBath": 10702.903414068142,
+    "BedroomAbvGr": 5175.140000279763,
+    "LotArea": -0.05134565785029976
+  }
+};
+const KEYS=Object.keys(MODEL.coef);
+const predict=s=>MODEL.intercept+KEYS.reduce((a,k)=>a+MODEL.coef[k]*s[k],0);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+let RATE=95.18; /* INR per US$1, illustrative reference rate */
+const usd=n=>(n<0?'−':'')+'₹'+Math.round(Math.abs(n)*RATE).toLocaleString('en-IN');
+const words=n=>{const r=n*RATE;return r>=1e7?(r/1e7).toFixed(2)+' crore':r>=1e5?(r/1e5).toFixed(2)+' lakh':''};
+const sgn=n=>(n<0?'−':'+')+'₹'+Math.round(Math.abs(n)*RATE).toLocaleString('en-IN');
+const QUAL=['','Very poor','Poor','Fair','Below average','Average','Above average','Good','Very good','Excellent','Exceptional'];
+
+const REF={OverallQual:5,GrLivArea:1500,GarageCars:2,TotalBsmtSF:900,YearBuilt:1975,FullBath:1,BedroomAbvGr:3,LotArea:8500};
+const PRESETS=[
+  {name:'Townhouse',v:{OverallQual:6,GrLivArea:1300,GarageCars:1,TotalBsmtSF:650,YearBuilt:1998,FullBath:2,BedroomAbvGr:2,LotArea:2500}},
+  {name:'Family home',v:{OverallQual:7,GrLivArea:1800,GarageCars:2,TotalBsmtSF:1000,YearBuilt:2004,FullBath:2,BedroomAbvGr:3,LotArea:9000}},
+  {name:'Country estate',v:{OverallQual:8,GrLivArea:3000,GarageCars:3,TotalBsmtSF:1500,YearBuilt:2008,FullBath:3,BedroomAbvGr:4,LotArea:14000}},
+  {name:'Grand manor',v:{OverallQual:10,GrLivArea:3900,GarageCars:3,TotalBsmtSF:2200,YearBuilt:2009,FullBath:3,BedroomAbvGr:5,LotArea:14987}}
+];
+const state={...PRESETS[1].v};
+
+const SLIDERS={
+  g_character:[
+    {k:'OverallQual',label:'Overall quality',hint:'Materials and finish',min:1,max:10,step:1,unit:'',scale:['Very poor','Exceptional'],q:true},
+    {k:'YearBuilt',label:'Year built',hint:'Original construction',min:1950,max:2023,step:1,unit:'',scale:['1950','2023'],w:5}
+  ],
+  g_space:[
+    {k:'GrLivArea',label:'Living area',hint:'Above-ground floor area',min:504,max:3998,step:1,unit:'sq ft',scale:['504','3,998']},
+    {k:'TotalBsmtSF',label:'Basement',hint:'Total basement area',min:303,max:2492,step:1,unit:'sq ft',scale:['303','2,492']},
+    {k:'LotArea',label:'Lot size',hint:'Total plot area',min:2009,max:14987,step:1,unit:'sq ft',scale:['2,009','14,987'],wide:true}
+  ]
+};
+const STEPS=[
+  {k:'GarageCars',label:'Garage bays',min:0,max:3},
+  {k:'FullBath',label:'Full bathrooms',min:0,max:3},
+  {k:'BedroomAbvGr',label:'Bedrooms',min:1,max:5}
+];
+const $=id=>document.getElementById(id);
+const ctl={};
+
+function build(){
+  for(const [gid,list] of Object.entries(SLIDERS)){
+    const host=$(gid.replace('_','-'));
+    for(const f of list){
+      const el=document.createElement('div');el.className='field';
+      el.innerHTML=`<div class="field-head"><div><label for="r-${f.k}">${f.label}</label><small>${f.hint}</small></div>
+        <div class="val">${f.q?`<span class="qlabel" id="ql"></span>`:''}<input id="n-${f.k}" type="text" inputmode="numeric" class="${f.wide?'wide':''}" aria-label="${f.label} value">${f.unit?`<span class="unit">${f.unit}</span>`:''}</div></div>
+        <input id="r-${f.k}" type="range" min="${f.min}" max="${f.max}" step="${f.step}">
+        <div class="scale"><span>${f.scale[0]}</span><span>${f.scale[1]}</span></div>`;
+      host.appendChild(el);
+      const r=el.querySelector('#r-'+f.k), n=el.querySelector('#n-'+f.k);
+      ctl[f.k]={f,r,n};
+      r.addEventListener('input',()=>set(f.k,+r.value));
+      n.addEventListener('input',()=>{const v=parseInt(n.value.replace(/[^\d]/g,''),10);if(!isNaN(v))set(f.k,clamp(v,f.min,f.max),true)});
+      n.addEventListener('blur',()=>sync());
+      n.addEventListener('keydown',e=>{if(e.key==='Enter')n.blur()});
+    }
+  }
+  const sh=$('g-rooms');
+  for(const f of STEPS){
+    const el=document.createElement('div');el.className='stepper-field';
+    el.innerHTML=`<span class="lbl">${f.label}</span><div class="stepper"><button type="button" aria-label="Fewer ${f.label.toLowerCase()}">−</button><output id="o-${f.k}"></output><button type="button" aria-label="More ${f.label.toLowerCase()}">+</button></div>`;
+    sh.appendChild(el);
+    const [dn,up]=el.querySelectorAll('button');
+    dn.onclick=()=>set(f.k,clamp(state[f.k]-1,f.min,f.max));
+    up.onclick=()=>set(f.k,clamp(state[f.k]+1,f.min,f.max));
+    ctl[f.k]={f,o:el.querySelector('output')};
+  }
+  const ps=$('presets');
+  PRESETS.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=p.name;b.onclick=()=>{Object.assign(state,p.v);sync();render()};ps.appendChild(b)});
+  const tiers=$('tiers');
+  TIERS.forEach(t=>{const d=document.createElement('div');d.className='tier';d.innerHTML=`<i></i><span>${t.n}</span>`;tiers.appendChild(d)});
+}
+const TIERS=[{n:'Entry',max:150000},{n:'Select',max:230000},{n:'Prestige',max:350000},{n:'Signature',max:500000},{n:'Grand estate',max:Infinity}];
+const tierOf=p=>TIERS.findIndex(t=>p<t.max);
+
+let typing=false;
+function set(k,v,fromTyping){state[k]=v;typing=!!fromTyping;sync();render();typing=false}
+function sync(){
+  for(const k of KEYS){
+    const c=ctl[k];if(!c)continue;
+    if(c.r){
+      c.r.value=state[k];
+      c.r.style.setProperty('--p',((state[k]-c.f.min)/(c.f.max-c.f.min)*100)+'%');
+      if(!(typing&&document.activeElement===c.n))c.n.value=k==='YearBuilt'?state[k]:state[k].toLocaleString('en-US');
+    } else c.o.textContent=state[k];
+  }
+  $('ql').textContent=QUAL[state.OverallQual];
+  [...$('presets').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(KEYS.every(k=>PRESETS[i].v[k]===state[k]))));
+}
+
+/* architectural elevation */
+function house(s){
+  const g=204,VW=640;
+  const W=Math.round(150+(clamp(s.GrLivArea,300,5500)-300)/5200*190);
+  const two=s.GrLivArea>=2000,H=two?118:72,top=g-H;
+  const cars=s.GarageCars,gw=cars?cars*50+16:0;
+  const x0=Math.round((VW-(W+gw))/2),gx=x0+W,mid=x0+W/2;
+  const ph=34+W*0.06,apex=top-ph;
+  const roofY=x=>x<=mid?top-ph*((x-(x0-12))/(mid-(x0-12))):top-ph*(((x0+W+12)-x)/((x0+W+12)-mid));
+  const o=[];const P=(d,c='ln')=>o.push(`<path class="${c}" d="${d}"/>`);
+  let hatch='M8 '+g+'H632';for(let x=14;x<632;x+=16)hatch+=`M${x} ${g}l-6 7`;
+  P(hatch,'ln soft');P(`M8 ${g}H632`);
+  const lot=s.LotArea;
+  const tree=x=>{o.push(`<circle class="ln" cx="${x}" cy="${g-40}" r="15"/>`);P(`M${x} ${g}V${g-25}`)};
+  if(lot>8000&&x0>46)tree(24);
+  if(lot>12500&&VW-(x0+W+gw)>46)tree(VW-24);
+  P(`M${x0} ${g}V${top}H${x0+W}V${g}`);
+  P(`M${x0-12} ${top}L${mid} ${apex}L${x0+W+12} ${top}Z`);
+  if(s.OverallQual>=6)o.push(`<circle class="ln" cx="${mid}" cy="${top-ph*0.42}" r="7"/>`);
+  if(two)P(`M${x0} ${g-59}H${x0+W}`,'ln soft');
+  const dcx=x0+W/2;
+  P(`M${dcx-14} ${g}V${g-46}H${dcx+14}V${g}M${dcx} ${g-46}V${g}`);
+  o.push(`<circle class="ln" cx="${dcx+8}" cy="${g-22}" r="1.6"/>`);
+  if(s.OverallQual>=9){P(`M${dcx-24} ${g}V${g-58}M${dcx+24} ${g}V${g-58}M${dcx-30} ${g-58}H${dcx+30}M${dcx-30} ${g-58}L${dcx} ${g-70}L${dcx+30} ${g-58}`)}
+  const cols=Math.max(2,Math.floor((W-20)/42)),step=W/cols,slots=[];
+  if(two)for(let c=0;c<cols;c++)slots.push({cx:x0+step*(c+.5),y:top+18});
+  for(let c=0;c<cols;c++){const cx=x0+step*(c+.5);if(Math.abs(cx-dcx)<30)continue;slots.push({cx,y:g-52})}
+  slots.slice(0,s.BedroomAbvGr).forEach(w=>P(`M${w.cx-10} ${w.y}h20v26h-20zM${w.cx} ${w.y}v26M${w.cx-10} ${w.y+13}h20M${w.cx-13} ${w.y+28}h26`));
+  if(s.OverallQual>=7){const cx=x0+W*.78,a=roofY(cx),b=roofY(cx+14);P(`M${cx} ${a}V${a-26}H${cx+14}V${b}M${cx-2} ${a-26}H${cx+16}`)}
+  if(cars){
+    P(`M${gx} ${g-58}H${gx+gw}V${g}`);
+    P(`M${gx-2} ${g-58}L${gx+gw/2} ${g-74}L${gx+gw+6} ${g-58}`);
+    for(let i=0;i<cars;i++){const x=gx+8+i*50;P(`M${x} ${g}V${g-42}H${x+44}V${g}`);P(`M${x} ${g-31}H${x+44}M${x} ${g-21}H${x+44}M${x} ${g-11}H${x+44}`,'ln soft')}
+  }
+  const dy=g+20;
+  P(`M${x0} ${dy}H${x0+W}M${x0} ${dy-4}V${dy+4}M${x0+W} ${dy-4}V${dy+4}`,'ln soft');
+  o.push(`<text class="dim" x="${mid}" y="${dy+17}" text-anchor="middle">${s.GrLivArea.toLocaleString('en-US')} SQ FT LIVING</text>`);
+  return `<svg viewBox="0 0 ${VW} 252" role="img" aria-label="Line drawing of the house: ${two?'two storeys':'one storey'}, ${cars} garage bays, ${s.BedroomAbvGr} bedrooms">${o.join('')}</svg>`;
+}
+
+/* animated price */
+let shown=NaN,raf=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function showPrice(target){
+  cancelAnimationFrame(raf);
+  const set=v=>{const t=usd(Math.max(v,0));$('price').textContent=t;$('dockPrice').textContent=t};
+  if(reduce||!isFinite(shown)){shown=target;set(target);return}
+  const from=shown,t0=performance.now(),dur=380;
+  const tick=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);shown=from+(target-from)*e;set(shown);if(p<1)raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick);
+}
+
+function rate(k){
+  const c=MODEL.coef[k];
+  const u={OverallQual:'per grade',GrLivArea:'per sq ft',GarageCars:'per bay',TotalBsmtSF:'per sq ft',YearBuilt:'per year',FullBath:'per bath',BedroomAbvGr:'per bedroom',LotArea:'per 1,000 sq ft'}[k];
+  const v=k==='LotArea'?c*1000:c;
+  return `${sgn(v)} ${u}`;
+}
+const LABELS={OverallQual:'Overall quality',GrLivArea:'Living area',GarageCars:'Garage bays',TotalBsmtSF:'Basement',YearBuilt:'Year built',FullBath:'Full bathrooms',BedroomAbvGr:'Bedrooms',LotArea:'Lot size'};
+const fmtVal=(k,v)=>k==='YearBuilt'?String(v):v.toLocaleString('en-US')+(k==='GrLivArea'||k==='TotalBsmtSF'||k==='LotArea'?' sq ft':'');
+
+function buildLedger(){
+  $('ledger').innerHTML=`<div class="lrow head mono"><span>Feature and rate</span><span>This / reference</span><span>Difference</span></div>`+
+   KEYS.map(k=>`<div class="lrow" data-k="${k}"><div class="lname"><b>${LABELS[k]}</b><span>${rate(k)}</span></div><div class="lval num" data-v></div><div class="bar"><div class="track"><div class="fill pos" style="width:0"></div></div><span class="delta num" data-d></span></div></div>`).join('')+
+   `<div class="lsum"><span>Reference home</span><span class="num mono" id="sRef"></span></div><div class="lsum"><span>Net difference</span><span class="num mono" id="sNet"></span></div><div class="lsum total"><span>Estimated value</span><span class="num" id="sTot"></span></div>`;
+  $('sheet').innerHTML=`<div><span>Intercept (model units)</span><span>${MODEL.intercept.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>`+KEYS.map(k=>`<div><span>${k}</span><span>${MODEL.coef[k].toLocaleString('en-US',{maximumFractionDigits:4})}</span></div>`).join('');
+}
+
+function paint(price){
+  const ref=predict(REF);
+  const ok=price>0;
+
+  $('words').textContent=ok?'₹ '+words(price):'';
+  $('caption').textContent=`Built ${state.YearBuilt} · ${state.GarageCars} bay${state.GarageCars===1?'':'s'} · ${state.BedroomAbvGr} bed · ${state.FullBath} bath`;
+  if(ok)showPrice(price);else{shown=0;$('price').textContent='—';$('dockPrice').textContent='—'}
+  $('warn').textContent=ok?'':'These inputs fall outside the range the model can value. Increase the living area or quality.';
+  $('mPsf').textContent=ok?usd(price/state.GrLivArea):'-';
+  $('mRef').textContent=ok?((price>=ref?'+':'−')+Math.abs((price/ref-1)*100).toFixed(0)+'%'):'-';
+  $('mQual').textContent=state.OverallQual+'/10';
+  const ti=ok?tierOf(price):0;
+  $('tierName').textContent=ok?TIERS[ti].n:'Below range';
+  [...$('tiers').children].forEach((d,i)=>d.dataset.on=String(ok&&i===ti));
+  const deltas=KEYS.map(k=>MODEL.coef[k]*(state[k]-REF[k])),max=Math.max(1,...deltas.map(Math.abs));
+  $('ledger').querySelectorAll('.lrow[data-k]').forEach((row,i)=>{
+    const k=row.dataset.k,d=deltas[i];
+    row.querySelector('[data-v]').innerHTML=`${fmtVal(k,state[k])} <s>/ ${fmtVal(k,REF[k])}</s>`;
+    const f=row.querySelector('.fill');f.className='fill '+(d<0?'neg':'pos');f.style.width=(Math.abs(d)/max*50)+'%';
+    const de=row.querySelector('[data-d]');de.textContent=sgn(d);de.className='delta num '+(d<0?'neg':'pos');
+  });
+  $('sRef').textContent=usd(ref);$('sNet').textContent=sgn(price-ref);$('sTot').textContent=usd(price);
+}
+
+$('copy').addEventListener('click',async()=>{
+  const p=lastPrice;
+  const txt=`House Price Prediction by Kader Nawaz · ${usd(p)} (model estimate)\n`+KEYS.map(k=>`${LABELS[k]}: ${fmtVal(k,state[k])}`).join('\n');
+  const fb=$('fallback'),btn=$('copy');
+  try{await navigator.clipboard.writeText(txt);fb.hidden=true;btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy valuation summary',1800)}
+  catch(e){fb.value=txt;fb.hidden=false;fb.focus();fb.select()}
+});
+$('theme').addEventListener('click',()=>{
+  const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme=dark?'light':'dark';
+});
+if('IntersectionObserver' in window){
+  new IntersectionObserver(es=>{$('dock').dataset.hide=String(es[0].isIntersecting)},{threshold:.35}).observe($('cert'));
+}
+
+$('rate').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v)&&v>=1&&v<=100000){RATE=v;buildLedger();render()}});
+
+$('rate').addEventListener('blur',()=>{$('rate').value=RATE});
+let timer, revision=0, lastPrice;
+function render(){
+  const ticket=++revision;
+  clearTimeout(timer);
+  $('house').innerHTML=house(state);
+  $('fallback').hidden=true;
+  const apply=price=>{
+    lastPrice=price;$('ledger').hidden=false;paint(price);
+    $('cert').removeAttribute('aria-busy');$('ledger').removeAttribute('aria-busy');
+    $('copy').disabled=false;
+  };
+  if(location.protocol==='file:'){apply(predict(state));return}
+  $('cert').setAttribute('aria-busy','true');$('ledger').setAttribute('aria-busy','true');
+  $('warn').textContent='Updating valuation…';$('copy').disabled=true;
+  timer=setTimeout(async()=>{
+    try{
+      const response=await fetch('/api/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
+      if(!response.ok)throw new Error();
+      const data=await response.json();
+      if(!Number.isFinite(data.raw_estimate))throw new Error();
+      if(ticket===revision)apply(data.raw_estimate);
+    }catch{
+      if(ticket!==revision)return;
+      cancelAnimationFrame(raf);$('price').textContent=$('dockPrice').textContent='—';
+      $('warn').textContent='Could not reach the model. Adjust a control to retry.';
+      for(const id of ['words','tierName','mPsf','mQual','mRef'])$(id).textContent='';
+      $('ledger').hidden=true;
+    }
+  },80);
+}
+const panel=$('cert');
+panel.addEventListener('pointermove',e=>{
+  if(reduce||e.pointerType!=='mouse')return;
+  const r=panel.getBoundingClientRect();
+  panel.style.setProperty('--gx',(e.clientX-r.left)+'px');
+  panel.style.setProperty('--gy',(e.clientY-r.top)+'px');
+});
+build();buildLedger();sync();render();
+
+</script>
+
+</body></html>
